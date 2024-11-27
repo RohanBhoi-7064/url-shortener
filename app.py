@@ -1,4 +1,5 @@
 from flask import Flask, request, jsonify, render_template, redirect
+import redis
 import db
 import shortener
 
@@ -6,6 +7,13 @@ app = Flask(__name__)
 
 # Initialize SQLite database schema
 db.init_db()
+
+# Initialize Redis client (optional/graceful fallback)
+try:
+    redis_client = redis.Redis(host='localhost', port=6379, db=0, decode_responses=True)
+    redis_client.ping()
+except Exception:
+    redis_client = None
 
 @app.route('/')
 def index():
@@ -25,6 +33,13 @@ def shorten():
     # Encode ID to base62 string key
     short_code = shortener.encode(url_id)
     
+    # Cache URL mapping in Redis if available
+    if redis_client:
+        try:
+            redis_client.setex(f"url:{short_code}", 86400, original_url)
+        except Exception:
+            pass
+            
     return jsonify({
         "short_code": short_code,
         "short_url": f"{request.host_url}{short_code}"
@@ -32,16 +47,34 @@ def shorten():
 
 @app.route('/<short_code>')
 def redirect_to_url(short_code):
+    original_url = None
+    
+    # Try fetching from Redis first
+    if redis_client:
+        try:
+            original_url = redis_client.get(f"url:{short_code}")
+        except Exception:
+            pass
+            
     try:
         # Decode base62 to recover DB ID
         url_id = shortener.decode(short_code)
     except ValueError:
         return "Invalid short code", 400
         
-    original_url = db.get_url(url_id)
+    # If not found in Redis, fetch from SQLite database
     if not original_url:
-        return "Short URL not found", 404
-        
+        original_url = db.get_url(url_id)
+        if not original_url:
+            return "Short URL not found", 404
+            
+        # Store in Redis for future hits
+        if redis_client:
+            try:
+                redis_client.setex(f"url:{short_code}", 86400, original_url)
+            except Exception:
+                pass
+                
     # Log analytics data
     ip = request.headers.get('X-Forwarded-For', request.remote_addr)
     ua = request.user_agent.string
