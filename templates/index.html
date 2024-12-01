@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SleekLink - Minimal URL Shortener</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --card-bg: #151c2c;
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --accent: #6366f1;
+            --accent-hover: #4f46e5;
+            --border: #243049;
+            --success: #10b981;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 540px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 40px 32px;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.3), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #a5b4fc, #6366f1);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 8px;
+        }
+
+        .header p {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .form-group {
+            position: relative;
+            margin-bottom: 24px;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 16px 20px;
+            background-color: #1e293b;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: inherit;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .form-group input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
+        }
+
+        button.btn-primary {
+            width: 100%;
+            padding: 16px;
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button.btn-primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button.btn-primary:active {
+            transform: scale(0.99);
+        }
+
+        .result-box {
+            display: none;
+            margin-top: 32px;
+            padding: 24px;
+            background-color: #111827;
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+        }
+
+        .result-box h3 {
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            margin-bottom: 12px;
+        }
+
+        .url-output {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+
+        .url-output input {
+            flex: 1;
+            padding: 10px 12px;
+            background-color: #1f2937;
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            color: var(--success);
+            font-weight: 500;
+            outline: none;
+            font-size: 0.95rem;
+        }
+
+        .btn-copy {
+            padding: 10px 16px;
+            background-color: #374151;
+            border: 1px solid var(--border);
+            color: var(--text-primary);
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: background-color 0.2s;
+        }
+
+        .btn-copy:hover {
+            background-color: #4b5563;
+        }
+
+        .analytics-link {
+            display: block;
+            text-align: center;
+            color: var(--accent);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .analytics-link:hover {
+            color: #818cf8;
+            text-decoration: underline;
+        }
+
+        .error-message {
+            color: #ef4444;
+            font-size: 0.9rem;
+            margin-top: -16px;
+            margin-bottom: 16px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="card">
+            <div class="header">
+                <h1>SleekLink</h1>
+                <p>Shorten long, messy URLs instantly and track detailed analytics</p>
+            </div>
+            
+            <form id="shorten-form">
+                <div class="form-group">
+                    <input type="url" id="url-input" placeholder="Paste your long URL here..." required>
+                </div>
+                <div id="error-box" class="error-message"></div>
+                <button type="submit" class="btn-primary">Shorten URL</button>
+            </form>
+
+            <div id="result" class="result-box">
+                <h3>Shortened URL</h3>
+                <div class="url-output">
+                    <input type="text" id="short-url" readonly>
+                    <button id="copy-btn" class="btn-copy">Copy</button>
+                </div>
+                <a id="analytics-btn" href="#" class="analytics-link" target="_blank">View Analytics Dashboard →</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const form = document.getElementById('shorten-form');
+        const urlInput = document.getElementById('url-input');
+        const resultBox = document.getElementById('result');
+        const shortUrlField = document.getElementById('short-url');
+        const copyBtn = document.getElementById('copy-btn');
+        const analyticsBtn = document.getElementById('analytics-btn');
+        const errorBox = document.getElementById('error-box');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            errorBox.style.display = 'none';
+            resultBox.style.display = 'none';
+
+            try {
+                const response = await fetch('/shorten', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ url: urlInput.value })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.error || 'Something went wrong');
+                }
+
+                shortUrlField.value = data.short_url;
+                analyticsBtn.href = `/analytics/${data.short_code}`;
+                resultBox.style.display = 'block';
+                copyBtn.textContent = 'Copy';
+            } catch (err) {
+                errorBox.textContent = err.message;
+                errorBox.style.display = 'block';
+            }
+        });
+
+        copyBtn.addEventListener('click', () => {
+            shortUrlField.select();
+            document.execCommand('copy');
+            copyBtn.textContent = 'Copied!';
+            setTimeout(() => {
+                copyBtn.textContent = 'Copy';
+            }, 2000);
+        });
+    </script>
+</body>
+</html>

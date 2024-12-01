@@ -17,7 +17,7 @@ except Exception:
 
 @app.route('/')
 def index():
-    return "URL Shortener Scaffold"
+    return render_template('index.html')
 
 @app.route('/shorten', methods=['POST'])
 def shorten():
@@ -86,7 +86,17 @@ def redirect_to_url(short_code):
 
 @app.route('/analytics/<short_code>')
 def analytics(short_code):
-    return f"Analytics placeholder for: {short_code}"
+    try:
+        url_id = shortener.decode(short_code)
+    except ValueError:
+        return "Invalid short code", 400
+        
+    analytics_data = db.get_analytics(url_id)
+    if not analytics_data:
+        return "Short URL not found", 404
+        
+    short_url = f"{request.host_url}{short_code}"
+    return render_template('analytics.html', analytics=analytics_data, short_url=short_url)
 
 if __name__ == '__main__':
     app.run(debug=True)

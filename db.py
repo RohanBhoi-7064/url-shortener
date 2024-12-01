@@ -54,3 +54,38 @@ def log_click(url_id, ip, ua, referrer):
             VALUES (?, ?, ?, ?)
         """, (url_id, ip, ua, referrer))
         conn.commit()
+
+def get_analytics(url_id):
+    with get_connection() as conn:
+        conn.row_factory = sqlite3.Row
+        cursor = conn.cursor()
+        
+        cursor.execute("SELECT original_url, created_at FROM urls WHERE id = ?", (url_id,))
+        url_row = cursor.fetchone()
+        if not url_row:
+            return None
+            
+        cursor.execute("""
+            SELECT click_time, ip_address, user_agent, referrer 
+            FROM clicks 
+            WHERE url_id = ? 
+            ORDER BY click_time DESC
+        """, (url_id,))
+        clicks = [dict(row) for row in cursor.fetchall()]
+        
+        cursor.execute("""
+            SELECT referrer, COUNT(*) as count 
+            FROM clicks 
+            WHERE url_id = ? 
+            GROUP BY referrer 
+            ORDER BY count DESC
+        """, (url_id,))
+        referrers = [dict(row) for row in cursor.fetchall()]
+        
+        return {
+            "original_url": url_row["original_url"],
+            "created_at": url_row["created_at"],
+            "total_clicks": len(clicks),
+            "clicks": clicks,
+            "referrers": referrers
+        }
